@@ -6,9 +6,10 @@ Przejrzysta aplikacja webowa do planowania produkcji, zużycia oraz przepływów
 - **Pełny bilans 6 kategorii**: Gazy, Ciecze, Materiały stałe, Jedzenie (`kcal`), Energia (`W`/`kW` lub `kJ/cykl`), Ciepło (`DTU/s`).
 - **Własne obszary / strefy (`Obszary`)**: np. 3 osobne farmy (`Farma #1`, `Farma #2`, `Farma #3`) — widzisz wejścia/wyjścia każdej osobno, możesz je duplikować, wyłączać (`Wł./Wył.`), **zaznaczać kilka naraz** (lub całą grupę `Farmy (3)`) i porównywać na skumulowanym wykresie **Razem**.
 - **Półprodukty i łańcuchy (`Przepływy`)**: automatycznie wykrywa **`⇄ Półprodukt`** między projektami (np. *Ranczo Hatchy → Węgiel → Elektrownia*, *Farma → Kuchnia*, *Sektor mieszkalny → pH₂O → Oczyszczalnia*) oraz **`↺ Obieg lokalny`** (np. *H₂* wewnątrz *SPOM*).
-- **Interaktywna mapa SVG przepływów + Symulator „Co jeśli?” + Wykresy energii i ciepła**.
+- **Czysty start bez przykładowych danych**: aplikacja otwiera się z pustą kolonią (`localStorage` v2). Gotowe przykłady są opcjonalne pod przyciskiem **`Szablony`** w nagłówku.
+- **Interaktywna plansza przepływów (`Przepływy → Plansza`)**: twórz własne obszary, przeciągaj karty po siatce i **łącz je liniami od prawej kropki wyjściowej (`●`) do lewej kropki wejściowej (`○`)**. Linie obsługują tryb automatyczny z bilansu lub ręczny, omijają karty pośrednie, a kliknięcie linii lub etykiety otwiera edycję. Dodatkowo: **`Połącz wykryte`**, **`Ułóż`** (auto-layout), zoom/pan, zakładka **`Połączenia`** oraz **`Wykresy i „Co jeśli?”`**.
 - **Polski interfejs z przełącznikiem `PL | PL+EN`** oraz jednostek **`/ cykl | / s`** (`1 cykl = 600 s`).
-- **Zapis lokalny w `localStorage` + Eksport/Import JSON** + gotowe szablony kolonii.
+- **Zapis lokalny w `localStorage` + Eksport/Import JSON** + opcjonalne szablony kolonii.
 
 ## Testowanie na żywo (GitHub Pages)
 Po jednorazowym ustawieniu na GitHubie (`Settings → Pages → Build and deployment → Source: GitHub Actions`) aplikacja działa pod adresem:

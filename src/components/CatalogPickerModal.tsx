@@ -71,17 +71,23 @@ export function CatalogPickerModal({
 
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-[var(--text-dim)] shrink-0">Do obszaru:</span>
-              <select
-                value={targetZoneId}
-                onChange={(e) => setTargetZoneId(e.target.value)}
-                className="hud-select flex-1 px-2.5 py-2 text-xs"
-              >
-                {zones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name}
-                  </option>
-                ))}
-              </select>
+              {zones.length === 0 ? (
+                <span className="text-[11px] text-[#7dd3fc] italic">
+                  utworzy się automatycznie nowy obszar
+                </span>
+              ) : (
+                <select
+                  value={targetZoneId}
+                  onChange={(e) => setTargetZoneId(e.target.value)}
+                  className="hud-select flex-1 px-2.5 py-2 text-xs"
+                >
+                  {zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 

@@ -418,6 +418,19 @@ export function ZonesView({
       )}
 
       {/* Siatka kart pojedynczych obszarów */}
+      {zones.length === 0 ? (
+        <div className="hud-panel p-10 text-center space-y-3">
+          <div className="text-sm font-bold text-[var(--text)]">
+            Brak obszarów na tej asteroidzie
+          </div>
+          <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+            Utwórz własne obszary (np. Farma #1, Farma #2, Kuchnia, SPOM), aby osobno liczyć ich wejścia/wyjścia i porównywać je razem.
+          </p>
+          <button type="button" className="hud-btn hud-btn-primary" onClick={onAddZone}>
+            <Plus size={14} /> Utwórz pierwszy obszar
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {visibleZones.map((zone) => {
           const summary = asteroidResult.zoneSummaries[zone.id];
@@ -634,6 +647,7 @@ export function ZonesView({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type {
   ColonyState,
   WhatIfDelta,
   Zone,
+  ZoneConnection,
 } from '../types/oni';
 
 export function makeId(prefix: string): string {
@@ -25,9 +26,19 @@ export type ColonyAction =
   | { type: 'DELETE_ASTEROID'; asteroidId: string }
   | { type: 'ADD_ZONE'; zone: Omit<Zone, 'id'> }
   | { type: 'UPDATE_ZONE'; zoneId: string; patch: Partial<Omit<Zone, 'id' | 'asteroidId'>> }
+  | { type: 'MOVE_ZONE'; zoneId: string; x: number; y: number }
+  | { type: 'SET_ZONE_POSITIONS'; positions: Record<string, { x: number; y: number }> }
   | { type: 'TOGGLE_ZONE'; zoneId: string }
   | { type: 'DUPLICATE_ZONE'; zoneId: string }
   | { type: 'DELETE_ZONE'; zoneId: string; moveToZoneId?: string }
+  | { type: 'ADD_CONNECTION'; connection: Omit<ZoneConnection, 'id'> }
+  | { type: 'ADD_CONNECTIONS_BATCH'; connections: Array<Omit<ZoneConnection, 'id'>> }
+  | {
+      type: 'UPDATE_CONNECTION';
+      connectionId: string;
+      patch: Partial<Omit<ZoneConnection, 'id' | 'asteroidId'>>;
+    }
+  | { type: 'DELETE_CONNECTION'; connectionId: string }
   | { type: 'ADD_ENTRY'; entry: Omit<ColonyEntry, 'id'> }
   | { type: 'UPDATE_ENTRY'; entryId: string; patch: Partial<ColonyEntry> }
   | { type: 'DELETE_ENTRY'; entryId: string }
@@ -89,18 +100,9 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
         name: action.name.trim() || 'Nowa asteroida',
         notes: action.notes,
       };
-      const defaultZone: Zone = {
-        id: makeId('zone'),
-        asteroidId: asteroid.id,
-        name: 'Ogólne / baza',
-        tag: 'living',
-        color: '#38bdf8',
-        enabled: true,
-      };
       return {
         ...state,
         asteroids: [...state.asteroids, asteroid],
-        zones: [...state.zones, defaultZone],
         scope: { type: 'asteroid', asteroidId: asteroid.id },
       };
     }
@@ -117,19 +119,25 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
       if (state.asteroids.length <= 1) return state;
       const asteroids = state.asteroids.filter((a) => a.id !== action.asteroidId);
       const zones = state.zones.filter((z) => z.asteroidId !== action.asteroidId);
+      const connections = state.connections.filter((c) => c.asteroidId !== action.asteroidId);
       const entries = state.entries.filter((e) => e.asteroidId !== action.asteroidId);
       const fallbackId = asteroids[0]!.id;
       const scope: ActiveScope =
         state.scope.type !== 'colony' && state.scope.asteroidId === action.asteroidId
           ? { type: 'asteroid', asteroidId: fallbackId }
           : state.scope;
-      return { ...state, asteroids, zones, entries, scope };
+      return { ...state, asteroids, zones, connections, entries, scope };
     }
 
     case 'ADD_ZONE': {
+      const astZones = state.zones.filter((z) => z.asteroidId === action.zone.asteroidId);
+      const col = astZones.length % 3;
+      const row = Math.floor(astZones.length / 3);
       const newZone: Zone = {
         ...action.zone,
         id: makeId('zone'),
+        x: action.zone.x ?? 70 + col * 410,
+        y: action.zone.y ?? 70 + row * 250,
       };
       return {
         ...state,
@@ -143,6 +151,25 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
         zones: state.zones.map((z) =>
           z.id === action.zoneId ? { ...z, ...action.patch } : z
         ),
+      };
+
+    case 'MOVE_ZONE':
+      return {
+        ...state,
+        zones: state.zones.map((z) =>
+          z.id === action.zoneId
+            ? { ...z, x: Math.max(0, Math.round(action.x)), y: Math.max(0, Math.round(action.y)) }
+            : z
+        ),
+      };
+
+    case 'SET_ZONE_POSITIONS':
+      return {
+        ...state,
+        zones: state.zones.map((z) => {
+          const pos = action.positions[z.id];
+          return pos ? { ...z, x: Math.round(pos.x), y: Math.round(pos.y) } : z;
+        }),
       };
 
     case 'TOGGLE_ZONE':
@@ -161,6 +188,8 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
         ...source,
         id: newZoneId,
         name: `${source.name} (kopia)`,
+        x: (source.x ?? 80) + 40,
+        y: (source.y ?? 80) + 40,
       };
       const copyEntries: ColonyEntry[] = state.entries
         .filter((e) => e.zoneId === source.id)
@@ -179,10 +208,11 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
     case 'DELETE_ZONE': {
       const target = state.zones.find((z) => z.id === action.zoneId);
       if (!target) return state;
-      const sameAstZones = state.zones.filter((z) => z.asteroidId === target.asteroidId);
-      if (sameAstZones.length <= 1) return state; // zostaw min. 1 obszar na asteroidę
 
       const nextZones = state.zones.filter((z) => z.id !== action.zoneId);
+      const nextConnections = state.connections.filter(
+        (c) => c.fromZoneId !== action.zoneId && c.toZoneId !== action.zoneId
+      );
       let nextEntries: ColonyEntry[];
       if (action.moveToZoneId && nextZones.some((z) => z.id === action.moveToZoneId)) {
         nextEntries = state.entries.map((e) =>
@@ -200,8 +230,64 @@ export function colonyReducer(state: ColonyState, action: ColonyAction): ColonyS
             ? { ...nextScope, zoneIds: remaining }
             : { type: 'asteroid', asteroidId: nextScope.asteroidId };
       }
-      return { ...state, zones: nextZones, entries: nextEntries, scope: nextScope };
+      return {
+        ...state,
+        zones: nextZones,
+        connections: nextConnections,
+        entries: nextEntries,
+        scope: nextScope,
+      };
     }
+
+    case 'ADD_CONNECTION': {
+      if (action.connection.fromZoneId === action.connection.toZoneId) return state;
+      const duplicate = state.connections.some(
+        (c) =>
+          c.fromZoneId === action.connection.fromZoneId &&
+          c.toZoneId === action.connection.toZoneId &&
+          c.resourceId === action.connection.resourceId
+      );
+      if (duplicate) return state;
+      const conn: ZoneConnection = {
+        ...action.connection,
+        id: makeId('conn'),
+      };
+      return {
+        ...state,
+        connections: [...state.connections, conn],
+      };
+    }
+
+    case 'ADD_CONNECTIONS_BATCH': {
+      const next = [...state.connections];
+      for (const item of action.connections) {
+        if (item.fromZoneId === item.toZoneId) continue;
+        const exists = next.some(
+          (c) =>
+            c.fromZoneId === item.fromZoneId &&
+            c.toZoneId === item.toZoneId &&
+            c.resourceId === item.resourceId
+        );
+        if (!exists) {
+          next.push({ ...item, id: makeId('conn') });
+        }
+      }
+      return { ...state, connections: next };
+    }
+
+    case 'UPDATE_CONNECTION':
+      return {
+        ...state,
+        connections: state.connections.map((c) =>
+          c.id === action.connectionId ? { ...c, ...action.patch } : c
+        ),
+      };
+
+    case 'DELETE_CONNECTION':
+      return {
+        ...state,
+        connections: state.connections.filter((c) => c.id !== action.connectionId),
+      };
 
     case 'ADD_ENTRY': {
       const entry: ColonyEntry = {

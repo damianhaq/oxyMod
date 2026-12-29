@@ -4,9 +4,30 @@ import { createDemoColonyState, createEmptyColonyState } from '../data/presets';
 import { DUPLICANT_DEFAULT_BIONIC, DUPLICANT_DEFAULT_STANDARD } from '../data/duplicants';
 import { colonyReducer } from '../state/colonyReducer';
 
+function makeEmptyWithZone() {
+  const s = createEmptyColonyState();
+  s.zones.push({
+    id: 'z_main',
+    asteroidId: 'ast_main',
+    name: 'Baza',
+    tag: 'living',
+    color: '#38bdf8',
+    enabled: true,
+  });
+  return s;
+}
+
 describe('calculateBalance — fizyka ONI', () => {
+  it('nowa pusta kolonia nie zawiera żadnych przykładowych obszarów, wpisów ani połączeń', () => {
+    const empty = createEmptyColonyState();
+    expect(empty.zones).toHaveLength(0);
+    expect(empty.connections).toHaveLength(0);
+    expect(empty.entries).toHaveLength(0);
+    expect(Object.keys(empty.stocks)).toHaveLength(0);
+  });
+
   it('poprawnie liczy 6 standardowych Duplikantów i 2 Dyfuzory tlenu', () => {
-    const state = createEmptyColonyState();
+    const state = makeEmptyWithZone();
     const zoneId = state.zones[0]!.id;
     state.entries.push(
       {
@@ -42,7 +63,7 @@ describe('calculateBalance — fizyka ONI', () => {
   });
 
   it('poprawnie liczy Bionic Duplicants (0 kcal, Power Banki, Gunk)', () => {
-    const state = createEmptyColonyState();
+    const state = makeEmptyWithZone();
     const zoneId = state.zones[0]!.id;
     state.entries.push({
       id: 'bio1',
@@ -66,7 +87,7 @@ describe('calculateBalance — fizyka ONI', () => {
   });
 
   it('poprawnie liczy SPOM: Elektrolizer + Generator Wodorowy (obieg lokalny H₂)', () => {
-    const state = createEmptyColonyState();
+    const state = makeEmptyWithZone();
     const zoneId = state.zones[0]!.id;
     state.entries.push(
       {
@@ -101,7 +122,7 @@ describe('calculateBalance — fizyka ONI', () => {
   });
 
   it('obsługuje Tune-Up (+50% mocy generatora bez zwiększania spalania paliwa)', () => {
-    const state = createEmptyColonyState();
+    const state = makeEmptyWithZone();
     const zoneId = state.zones[0]!.id;
     state.entries.push({
       id: 'cg',
@@ -120,7 +141,7 @@ describe('calculateBalance — fizyka ONI', () => {
   });
 
   it('dzika roślina nie zużywa surowców i rośnie 4× wolniej', () => {
-    const state = createEmptyColonyState();
+    const state = makeEmptyWithZone();
     const zoneId = state.zones[0]!.id;
     state.entries.push({
       id: 'bb',

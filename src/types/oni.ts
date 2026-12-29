@@ -131,6 +131,20 @@ export interface Zone {
   color: string;
   enabled: boolean;
   notes?: string;
+  /** Pozycja obszaru na interaktywnej planszy przepływów (px) */
+  x?: number;
+  y?: number;
+}
+
+export interface ZoneConnection {
+  id: string;
+  asteroidId: string;
+  fromZoneId: string;
+  toZoneId: string;
+  resourceId: string;
+  /** Opcjonalna ręczna ilość (g/s, kcal/s, W, szt./s). Gdy brak — wyliczane automatycznie z bilansu stref. */
+  manualRatePerSec?: number;
+  notes?: string;
 }
 
 export interface Asteroid {
@@ -196,6 +210,7 @@ export interface ColonyState {
   activePresetId?: string;
   asteroids: Asteroid[];
   zones: Zone[];
+  connections: ZoneConnection[];
   entries: ColonyEntry[];
   customCatalog: CatalogEntry[];
   /** Aktualny zapas zasobu w jednostkach bazowych: g, kcal, J, DTU, szt. */

@@ -1,7 +1,7 @@
-import type { ColonyState } from '../types/oni';
-import { createDemoColonyState, DEFAULT_SETTINGS, DEFAULT_WHAT_IF } from '../data/presets';
+import type { ColonyState, ZoneConnection } from '../types/oni';
+import { createEmptyColonyState, DEFAULT_SETTINGS, DEFAULT_WHAT_IF } from '../data/presets';
 
-export const STORAGE_KEY = 'oxymod_colony_state_v1';
+export const STORAGE_KEY = 'oxymod_colony_state_v2';
 
 export function validateColonyState(input: unknown): ColonyState | null {
   if (!input || typeof input !== 'object') return null;
@@ -38,10 +38,11 @@ export function validateColonyState(input: unknown): ColonyState | null {
       : { type: 'asteroid', asteroidId: firstAst.id };
 
   return {
-    version: typeof obj.version === 'number' ? obj.version : 1,
+    version: typeof obj.version === 'number' ? obj.version : 2,
     activePresetId: typeof obj.activePresetId === 'string' ? obj.activePresetId : undefined,
     asteroids: obj.asteroids as ColonyState['asteroids'],
     zones: obj.zones as ColonyState['zones'],
+    connections: Array.isArray(obj.connections) ? (obj.connections as ZoneConnection[]) : [],
     entries: obj.entries as ColonyState['entries'],
     customCatalog: Array.isArray(obj.customCatalog)
       ? (obj.customCatalog as ColonyState['customCatalog'])
@@ -62,11 +63,11 @@ export function validateColonyState(input: unknown): ColonyState | null {
 export function loadColonyState(): ColonyState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDemoColonyState();
+    if (!raw) return createEmptyColonyState();
     const parsed = JSON.parse(raw);
-    return validateColonyState(parsed) ?? createDemoColonyState();
+    return validateColonyState(parsed) ?? createEmptyColonyState();
   } catch {
-    return createDemoColonyState();
+    return createEmptyColonyState();
   }
 }
 

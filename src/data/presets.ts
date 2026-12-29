@@ -34,24 +34,55 @@ export interface ColonyPresetMeta {
   create: () => ColonyState;
 }
 
+/**
+ * Całkowicie czysta kolonia startowa (domyślny stan przy pierwszym uruchomieniu aplikacji).
+ */
+export function createEmptyColonyState(): ColonyState {
+  return {
+    version: 2,
+    activePresetId: 'empty',
+    asteroids: [{ id: 'ast_main', name: 'Główna asteroida' }],
+    zones: [],
+    connections: [],
+    entries: [],
+    customCatalog: [],
+    stocks: {},
+    settings: { ...DEFAULT_SETTINGS },
+    scope: { type: 'asteroid', asteroidId: 'ast_main' },
+    whatIf: { ...DEFAULT_WHAT_IF },
+  };
+}
+
 export function createDemoColonyState(): ColonyState {
   return {
-    version: 1,
+    version: 2,
     activePresetId: 'demo_midgame',
     asteroids: [{ id: 'ast_main', name: 'Główna asteroida', notes: 'Terra / Kolonia główna' }],
     zones: [
-      { id: 'zone_living', asteroidId: 'ast_main', name: 'Sektor mieszkalny', tag: 'living', color: '#94a3b8', enabled: true, notes: '10 standardowych + 2 bionicznych Duplikantów' },
-      { id: 'zone_farm_1', asteroidId: 'ast_main', name: 'Farma #1 — Bristle Blossom', tag: 'farms', color: '#2dd4bf', enabled: true, notes: 'Hydropo, oświetlenie sufitowe' },
-      { id: 'zone_farm_2', asteroidId: 'ast_main', name: 'Farma #2 — Mealwood', tag: 'farms', color: '#22c55e', enabled: true, notes: 'Uprawa ziemna bez wody' },
-      { id: 'zone_farm_3', asteroidId: 'ast_main', name: 'Farma #3 — Grzyby (Dusk Cap)', tag: 'farms', color: '#fb7185', enabled: true, notes: 'Pokój CO₂ na dole bazy' },
-      { id: 'zone_kitchen', asteroidId: 'ast_main', name: 'Kuchnia', tag: 'kitchen', color: '#10b981', enabled: true, notes: 'Przerób składników z farm na kalorie' },
-      { id: 'zone_ranch', asteroidId: 'ast_main', name: 'Ranczo Hatchy', tag: 'ranches', color: '#f59e0b', enabled: true, notes: 'Produkuje węgiel dla elektrowni' },
-      { id: 'zone_power', asteroidId: 'ast_main', name: 'Elektrownia i ładowarki', tag: 'power', color: '#eab308', enabled: true, notes: 'Węgiel + ładowanie Eco Power Banków' },
-      { id: 'zone_spom', asteroidId: 'ast_main', name: 'SPOM #1 (Tlen)', tag: 'oxygen', color: '#38bdf8', enabled: true, notes: 'Elektrolizer + własny generator H₂ (obieg lokalny)' },
-      { id: 'zone_water', asteroidId: 'ast_main', name: 'Oczyszczalnia i gejzery', tag: 'water', color: '#0ea5e9', enabled: true, notes: 'Gejzer wody + Cool Slush + Water Sieve' },
+      { id: 'zone_water', asteroidId: 'ast_main', name: 'Oczyszczalnia i gejzery', tag: 'water', color: '#0ea5e9', enabled: true, x: 40, y: 270, notes: 'Gejzer wody + Cool Slush + Water Sieve' },
+      { id: 'zone_ranch', asteroidId: 'ast_main', name: 'Ranczo Hatchy', tag: 'ranches', color: '#f59e0b', enabled: true, x: 40, y: 700, notes: 'Produkuje węgiel dla elektrowni' },
+      { id: 'zone_farm_1', asteroidId: 'ast_main', name: 'Farma #1 — Bristle Blossom', tag: 'farms', color: '#2dd4bf', enabled: true, x: 480, y: 20, notes: 'Hydroponika, oświetlenie sufitowe' },
+      { id: 'zone_farm_2', asteroidId: 'ast_main', name: 'Farma #2 — Mealwood', tag: 'farms', color: '#22c55e', enabled: true, x: 480, y: 255, notes: 'Uprawa ziemna bez wody' },
+      { id: 'zone_farm_3', asteroidId: 'ast_main', name: 'Farma #3 — Grzyby (Dusk Cap)', tag: 'farms', color: '#fb7185', enabled: true, x: 480, y: 475, notes: 'Pokój CO₂ na dole bazy' },
+      { id: 'zone_power', asteroidId: 'ast_main', name: 'Elektrownia i ładowarki', tag: 'power', color: '#eab308', enabled: true, x: 480, y: 700, notes: 'Węgiel + ładowanie Eco Power Banków' },
+      { id: 'zone_kitchen', asteroidId: 'ast_main', name: 'Kuchnia', tag: 'kitchen', color: '#10b981', enabled: true, x: 920, y: 120, notes: 'Przerób składników z farm na kalorie' },
+      { id: 'zone_spom', asteroidId: 'ast_main', name: 'SPOM #1 (Tlen)', tag: 'oxygen', color: '#38bdf8', enabled: true, x: 920, y: 475, notes: 'Elektrolizer + własny generator H₂ (obieg lokalny)' },
+      { id: 'zone_living', asteroidId: 'ast_main', name: 'Sektor mieszkalny', tag: 'living', color: '#94a3b8', enabled: true, x: 1360, y: 330, notes: '10 standardowych + 2 bionicznych Duplikantów' },
+    ],
+    connections: [
+      { id: 'c_water_farm1', asteroidId: 'ast_main', fromZoneId: 'zone_water', toZoneId: 'zone_farm_1', resourceId: 'water' },
+      { id: 'c_water_spom', asteroidId: 'ast_main', fromZoneId: 'zone_water', toZoneId: 'zone_spom', resourceId: 'water' },
+      { id: 'c_water_kitchen', asteroidId: 'ast_main', fromZoneId: 'zone_water', toZoneId: 'zone_kitchen', resourceId: 'water' },
+      { id: 'c_farm1_kitchen', asteroidId: 'ast_main', fromZoneId: 'zone_farm_1', toZoneId: 'zone_kitchen', resourceId: 'bristle_berry_raw' },
+      { id: 'c_farm2_kitchen', asteroidId: 'ast_main', fromZoneId: 'zone_farm_2', toZoneId: 'zone_kitchen', resourceId: 'meal_lice_raw' },
+      { id: 'c_farm3_kitchen', asteroidId: 'ast_main', fromZoneId: 'zone_farm_3', toZoneId: 'zone_kitchen', resourceId: 'mushroom_raw' },
+      { id: 'c_kitchen_living', asteroidId: 'ast_main', fromZoneId: 'zone_kitchen', toZoneId: 'zone_living', resourceId: 'calories' },
+      { id: 'c_spom_living', asteroidId: 'ast_main', fromZoneId: 'zone_spom', toZoneId: 'zone_living', resourceId: 'oxygen' },
+      { id: 'c_ranch_power', asteroidId: 'ast_main', fromZoneId: 'zone_ranch', toZoneId: 'zone_power', resourceId: 'coal' },
+      { id: 'c_power_living', asteroidId: 'ast_main', fromZoneId: 'zone_power', toZoneId: 'zone_living', resourceId: 'power_bank' },
+      { id: 'c_living_water', asteroidId: 'ast_main', fromZoneId: 'zone_living', toZoneId: 'zone_water', resourceId: 'polluted_water' },
     ],
     entries: [
-      // Duplikanci
       {
         id: 'ent_dupes_std',
         asteroidId: 'ast_main',
@@ -76,8 +107,6 @@ export function createDemoColonyState(): ColonyState {
         enabled: true,
         duplicantConfig: { ...DUPLICANT_DEFAULT_BIONIC, bionicPowerBank: 'eco', bionicGearBalmMode: 'apothecary' },
       },
-
-      // Farma #1
       {
         id: 'ent_farm1_bristle',
         asteroidId: 'ast_main',
@@ -100,8 +129,6 @@ export function createDemoColonyState(): ColonyState {
         uptimePct: 100,
         enabled: true,
       },
-
-      // Farma #2
       {
         id: 'ent_farm2_meal',
         asteroidId: 'ast_main',
@@ -114,8 +141,6 @@ export function createDemoColonyState(): ColonyState {
         domesticated: true,
         growthMultiplier: 1,
       },
-
-      // Farma #3
       {
         id: 'ent_farm3_dusk',
         asteroidId: 'ast_main',
@@ -128,8 +153,6 @@ export function createDemoColonyState(): ColonyState {
         domesticated: true,
         growthMultiplier: 1,
       },
-
-      // Kuchnia (przetwarza surowce z 3 farm na gotowe kcal)
       {
         id: 'ent_kitchen_gristle',
         asteroidId: 'ast_main',
@@ -166,8 +189,6 @@ export function createDemoColonyState(): ColonyState {
         enabled: true,
         recipeId: 'liceloaf',
       },
-
-      // Ranczo Hatchy
       {
         id: 'ent_ranch_hatch',
         asteroidId: 'ast_main',
@@ -189,8 +210,6 @@ export function createDemoColonyState(): ColonyState {
         uptimePct: 20,
         enabled: true,
       },
-
-      // Elektrownia i ładowarki
       {
         id: 'ent_power_coal',
         asteroidId: 'ast_main',
@@ -221,8 +240,6 @@ export function createDemoColonyState(): ColonyState {
         uptimePct: 35,
         enabled: true,
       },
-
-      // SPOM #1 (H2 obieg lokalny!)
       {
         id: 'ent_spom_elec',
         asteroidId: 'ast_main',
@@ -253,8 +270,6 @@ export function createDemoColonyState(): ColonyState {
         uptimePct: 100,
         enabled: true,
       },
-
-      // Oczyszczalnia i gejzery
       {
         id: 'ent_water_geyser',
         asteroidId: 'ast_main',
@@ -307,28 +322,11 @@ export function createDemoColonyState(): ColonyState {
     ],
     customCatalog: [],
     stocks: {
-      slime: 250_000, // 250 kg -> ~7.8 cykli!
-      sand: 3_000_000, // 3 t -> 20 cykli
-      dirt: 18_000_000, // 18 t -> 150 cykli
-      raw_mineral: 45_000_000, // 45 t -> 40 cykli
+      slime: 250_000,
+      sand: 3_000_000,
+      dirt: 18_000_000,
+      raw_mineral: 45_000_000,
     },
-    settings: { ...DEFAULT_SETTINGS },
-    scope: { type: 'asteroid', asteroidId: 'ast_main' },
-    whatIf: { ...DEFAULT_WHAT_IF },
-  };
-}
-
-export function createEmptyColonyState(): ColonyState {
-  return {
-    version: 1,
-    activePresetId: 'empty',
-    asteroids: [{ id: 'ast_main', name: 'Główna asteroida' }],
-    zones: [
-      { id: 'zone_general', asteroidId: 'ast_main', name: 'Ogólne / baza', tag: 'living', color: '#38bdf8', enabled: true },
-    ],
-    entries: [],
-    customCatalog: [],
-    stocks: {},
     settings: { ...DEFAULT_SETTINGS },
     scope: { type: 'asteroid', asteroidId: 'ast_main' },
     whatIf: { ...DEFAULT_WHAT_IF },
@@ -337,14 +335,18 @@ export function createEmptyColonyState(): ColonyState {
 
 export function createEarlyAlgaeColonyState(): ColonyState {
   return {
-    version: 1,
+    version: 2,
     activePresetId: 'early_algae',
     asteroids: [{ id: 'ast_main', name: 'Baza startowa' }],
     zones: [
-      { id: 'zone_living', asteroidId: 'ast_main', name: 'Mieszkalny', tag: 'living', color: '#94a3b8', enabled: true },
-      { id: 'zone_o2', asteroidId: 'ast_main', name: 'Stacja tlenu (Algi)', tag: 'oxygen', color: '#38bdf8', enabled: true },
-      { id: 'zone_farm', asteroidId: 'ast_main', name: 'Farma #1 — Mealwood', tag: 'farms', color: '#22c55e', enabled: true },
-      { id: 'zone_power', asteroidId: 'ast_main', name: 'Zasilanie startowe', tag: 'power', color: '#eab308', enabled: true },
+      { id: 'zone_o2', asteroidId: 'ast_main', name: 'Stacja tlenu (Algi)', tag: 'oxygen', color: '#38bdf8', enabled: true, x: 60, y: 80 },
+      { id: 'zone_farm', asteroidId: 'ast_main', name: 'Farma #1 — Mealwood', tag: 'farms', color: '#22c55e', enabled: true, x: 60, y: 310 },
+      { id: 'zone_power', asteroidId: 'ast_main', name: 'Zasilanie startowe', tag: 'power', color: '#eab308', enabled: true, x: 400, y: 310 },
+      { id: 'zone_living', asteroidId: 'ast_main', name: 'Mieszkalny', tag: 'living', color: '#94a3b8', enabled: true, x: 420, y: 80 },
+    ],
+    connections: [
+      { id: 'ec_o2', asteroidId: 'ast_main', fromZoneId: 'zone_o2', toZoneId: 'zone_living', resourceId: 'oxygen' },
+      { id: 'ec_pwr', asteroidId: 'ast_main', fromZoneId: 'zone_power', toZoneId: 'zone_o2', resourceId: 'power' },
     ],
     entries: [
       {
@@ -393,8 +395,8 @@ export function createEarlyAlgaeColonyState(): ColonyState {
     ],
     customCatalog: [],
     stocks: {
-      algae: 10_000_000, // 10 t
-      dirt: 16_000_000, // 16 t
+      algae: 10_000_000,
+      dirt: 16_000_000,
     },
     settings: { ...DEFAULT_SETTINGS },
     scope: { type: 'asteroid', asteroidId: 'ast_main' },
@@ -404,21 +406,27 @@ export function createEarlyAlgaeColonyState(): ColonyState {
 
 export function createFrostyMultiAsteroidState(): ColonyState {
   return {
-    version: 1,
+    version: 2,
     activePresetId: 'frosty_so',
     asteroids: [
       { id: 'ast_ceres', name: 'Ceres (Frosty)', notes: 'Zimna asteroida startowa' },
       { id: 'ast_oil', name: 'Asteroida ropy (SO!)', notes: 'Punkt wydobywczy i energia' },
     ],
     zones: [
-      { id: 'z_c_living', asteroidId: 'ast_ceres', name: 'Sektor mieszkalny Ceres', tag: 'living', color: '#7dd3fc', enabled: true },
-      { id: 'z_c_o2', asteroidId: 'ast_ceres', name: 'Farma tlenu — Alveo Vera', tag: 'oxygen', color: '#38bdf8', enabled: true },
-      { id: 'z_c_bonbon', asteroidId: 'ast_ceres', name: 'Farma #1 — Bonbon Tree', tag: 'farms', color: '#22c55e', enabled: true },
-      { id: 'z_c_seals', asteroidId: 'ast_ceres', name: 'Ranczo Spigot Seal', tag: 'ranches', color: '#f59e0b', enabled: true },
-      { id: 'z_c_squash', asteroidId: 'ast_ceres', name: 'Farma #2 — Plume Squash', tag: 'farms', color: '#14b8a6', enabled: true },
-      { id: 'z_c_bammoth', asteroidId: 'ast_ceres', name: 'Ranczo Bammothów', tag: 'ranches', color: '#fb923c', enabled: true },
-      { id: 'z_o_oil', asteroidId: 'ast_oil', name: 'Szyb i rafineria ropy', tag: 'industry', color: '#eab308', enabled: true },
-      { id: 'z_o_power', asteroidId: 'ast_oil', name: 'Elektrownia Petroleum', tag: 'power', color: '#f59e0b', enabled: true },
+      { id: 'z_c_bonbon', asteroidId: 'ast_ceres', name: 'Farma #1 — Bonbon Tree', tag: 'farms', color: '#22c55e', enabled: true, x: 60, y: 60 },
+      { id: 'z_c_seals', asteroidId: 'ast_ceres', name: 'Ranczo Spigot Seal', tag: 'ranches', color: '#f59e0b', enabled: true, x: 400, y: 60 },
+      { id: 'z_c_squash', asteroidId: 'ast_ceres', name: 'Farma #2 — Plume Squash', tag: 'farms', color: '#14b8a6', enabled: true, x: 740, y: 60 },
+      { id: 'z_c_bammoth', asteroidId: 'ast_ceres', name: 'Ranczo Bammothów', tag: 'ranches', color: '#fb923c', enabled: true, x: 1080, y: 60 },
+      { id: 'z_c_o2', asteroidId: 'ast_ceres', name: 'Farma tlenu — Alveo Vera', tag: 'oxygen', color: '#38bdf8', enabled: true, x: 60, y: 310 },
+      { id: 'z_c_living', asteroidId: 'ast_ceres', name: 'Sektor mieszkalny Ceres', tag: 'living', color: '#7dd3fc', enabled: true, x: 420, y: 310 },
+      { id: 'z_o_oil', asteroidId: 'ast_oil', name: 'Szyb i rafineria ropy', tag: 'industry', color: '#eab308', enabled: true, x: 60, y: 120 },
+      { id: 'z_o_power', asteroidId: 'ast_oil', name: 'Elektrownia Petroleum', tag: 'power', color: '#f59e0b', enabled: true, x: 420, y: 120 },
+    ],
+    connections: [
+      { id: 'fc_1', asteroidId: 'ast_ceres', fromZoneId: 'z_c_bonbon', toZoneId: 'z_c_seals', resourceId: 'nectar' },
+      { id: 'fc_2', asteroidId: 'ast_ceres', fromZoneId: 'z_c_seals', toZoneId: 'z_c_squash', resourceId: 'ethanol' },
+      { id: 'fc_3', asteroidId: 'ast_ceres', fromZoneId: 'z_c_squash', toZoneId: 'z_c_bammoth', resourceId: 'plume_squash_raw' },
+      { id: 'fc_4', asteroidId: 'ast_oil', fromZoneId: 'z_o_oil', toZoneId: 'z_o_power', resourceId: 'petroleum' },
     ],
     entries: [
       {
@@ -532,27 +540,27 @@ export function createFrostyMultiAsteroidState(): ColonyState {
 
 export const COLONY_PRESETS: ColonyPresetMeta[] = [
   {
+    id: 'empty',
+    namePl: 'Pusta kolonia (czysta karta)',
+    descriptionPl: 'Zacznij od zera — buduj własne obszary i łącz je liniami na planszy przepływów.',
+    create: createEmptyColonyState,
+  },
+  {
     id: 'demo_midgame',
-    namePl: 'Kolonia demo (3 farmy + SPOM + Bionic)',
-    descriptionPl: 'Pokazuje 3 osobne farmy, kuchnię, łańcuch Hatchy → Węgiel → Elektrownia, pH₂O → Oczyszczalnia oraz lokalny obieg H₂ w SPOM.',
+    namePl: 'Przykład: 3 farmy + SPOM + Bionic',
+    descriptionPl: 'Opcjonalny przykład pokazujący 3 farmy, kuchnię, Ranczo Hatchy → Węgiel → Elektrownia i obieg H₂.',
     create: createDemoColonyState,
   },
   {
     id: 'early_algae',
-    namePl: 'Wczesna baza (6 Duplikantów, Algi)',
+    namePl: 'Przykład: Wczesna baza (Algi)',
     descriptionPl: 'Klasyczny start: 6 Duplikantów, 2× Dyfuzor tlenu, farma Mealwood i kołowrotek.',
     create: createEarlyAlgaeColonyState,
   },
   {
     id: 'frosty_so',
-    namePl: 'Frosty + Spaced Out! (2 asteroidy)',
+    namePl: 'Przykład: Frosty + Spaced Out! (2 asteroidy)',
     descriptionPl: 'Ceres z Alveo Vera, Bonbon Tree, Spigot Seal, Plume Squash, Bammoth + asteroida ropy.',
     create: createFrostyMultiAsteroidState,
-  },
-  {
-    id: 'empty',
-    namePl: 'Pusta kolonia',
-    descriptionPl: 'Czysta karta — wprowadź własnych Duplikantów, obszary i budynki.',
-    create: createEmptyColonyState,
   },
 ];
